@@ -63,6 +63,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #photo{width:150px;height:150px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px;border:4px solid #fff}
 #strip{height:34px;border-radius:9px;background:#50555f;position:relative;overflow:hidden;margin:0 0 12px}#strip i{position:absolute;inset:0 0 0 auto;background:radial-gradient(circle at 9px 9px,#fff 9px,#dbe7fb 10px) 0 0/16px 17px}#strip b{position:absolute;top:0;bottom:0;width:12px;margin-left:-12px;background:repeating-linear-gradient(90deg,#1d55d6 0 2px,#fff 2px 4px)}
 #help .box{width:min(560px,100%);padding:20px}#help ol{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px;text-align:left}#help li{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;line-height:1.25}#help canvas{position:static;width:92px;height:92px;border-radius:12px;touch-action:auto}#help b{display:block;font-size:20px}#help .cta{position:sticky;bottom:0;box-shadow:0 14px 0 14px var(--deep)}
+#cop{background:#061d5cee;z-index:5}#cop .box{padding:0;overflow:hidden;width:min(520px,100%)}#cop svg{width:100%;display:block}#cop .talk{padding:16px 20px 20px}
+#line{background:#fff;color:var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 14px;text-align:left;min-height:96px;font-size:20px;line-height:1.25}#line b{display:block;font-size:16px;color:#1d4bb8}
+#skip{background:none;width:100%;margin-top:4px}
+#sirA,#sirB{animation:sir .5s steps(2) infinite}#sirB{animation-delay:-.25s}@keyframes sir{from{opacity:1}to{opacity:.12}}
+#pull{animation:pull .9s ease-out}@keyframes pull{from{transform:translateX(-260px)}to{transform:none}}#doc{animation:doc .3s ease-out}@keyframes doc{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 #helpBtn{width:100%;margin-bottom:14px}.lg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:20px}.lg .seg{margin:0}.lg .seg button{font-size:16px;padding:0 12px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#ffffff14;border-radius:12px;padding:4px;margin:0 0 14px}
 .seg button{background:none;border-radius:9px;font-size:18px;padding:0 6px}.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
@@ -106,7 +111,7 @@ small{display:block;font-size:14px;margin-top:12px;color:#c6d3f7}
 #face{width:150px;display:block;margin:0 auto 6px}
 @media(max-width:520px){#msg{font-size:20px;max-width:62%}#drivers{grid-template-columns:repeat(3,minmax(0,1fr))}.pick svg{max-width:76px}#menu .box{padding:16px}#menu{padding:10px}#mapa{width:84px}#top{gap:10px;padding-left:10px}#pos{width:42px;font-size:34px}#mute{position:absolute;left:14px;bottom:max(20px,env(safe-area-inset-bottom));background:var(--deep)!important}}
 @media(max-height:660px){.how{font-size:16px;gap:3px}.box{padding:16px}h1{font-size:40px}#face{width:140px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -152,6 +157,8 @@ small{display:block;font-size:14px;margin-top:12px;color:#c6d3f7}
   </ol>
   <p>Gana el primero en llegar. Al final ves cuánta barba afeitaste. En el celular, arrastrá el dedo para doblar. En la computadora: flechas, espacio para el turbo y E para el objeto.</p>
   <button class="cta" id="helpOk">Entendido</button></div></div>
+
+<div id="cop" class="sheet" hidden><div class="box"><svg id="copArt" viewBox="0 0 400 250" aria-hidden="true"></svg><div class="talk"><p id="line" role="status"></p><button class="cta" id="copGo"></button><button id="skip">Saltar escena</button></div></div></div>
 
 <div id="paused" class="sheet" hidden><div class="box"><h2>Pausa</h2><button class="cta" id="resume">Seguir</button></div></div>
 
@@ -501,7 +508,7 @@ function start(){
   launch();
 }
 function launch(cfg){
-  $('help').hidden=true;
+  $('help').hidden=$('cop').hidden=true;
   audio();reset(cfg);A=null;drag=null;mode='lights';startT=0;for(const i of ['menu','end','pit','paused'])$(i).hidden=true;$('hud').hidden=$('lights').hidden=false;$('pause').hidden=!!net;$('msg').classList.remove('on');
   for(const l of $('lights').children)l.className='';document.activeElement?.blur();
 }
@@ -518,7 +525,7 @@ function finish(){
   const rec=!net&&(!best||st.fin<best.t);if(rec)try{localStorage.setItem(bk,JSON.stringify({t:st.fin}))}catch(e){}
   $('endNote').textContent=(pc>=90?'Afeitada al ras.':pc>=65?'Quedó una sombra de barba.':'Todavía raspa.')+(rec?' Es tu mejor tiempo en este circuito y nivel.':best&&!net?' Tu récord: '+fmt(best.t)+'.':'');
   $('again').textContent=net?'Volver a la sala':'Otra carrera';$('change').hidden=!!net;board();
-  $('face').innerHTML=face(DRIVERS[me],1-sh,st.cuts);showLook(pc);$('hud').hidden=true;$('end').hidden=false;$('again').focus();showBest();
+  $('face').innerHTML=face(DRIVERS[me],1-sh,st.cuts);showLook(pc);$('hud').hidden=true;$('end').hidden=false;$('again').focus();if(me==SANTI)openCop();showBest();
   [523,659,784].forEach((f,i)=>setTimeout(()=>beep(p<4?f:f/2,.25,'triangle',.1),i*140));
 }
 function face(p,left=0,cuts=0){
@@ -541,6 +548,34 @@ function face(p,left=0,cuts=0){
   <path d="${hair}" stroke="${H}" stroke-width="2" stroke-linecap="round"/><path d="M84 141q21 22 42 0z" fill="#fff" stroke="#8c3f32" stroke-width="3" stroke-linejoin="round"/>${p.mo?`<path d="M80 138q4-12 25-11 21-1 25 11-12-5-25-4-13-1-25 4z" fill="${H}"/>`:''}${tape}`;
 }
 function showBest(){let b=null;try{b=JSON.parse(localStorage.getItem('gp-best-n'+level+'-'+TRACKS[pickT].n))}catch(e){}$('best').textContent=(b&&!net?'Tu récord en este circuito y nivel: '+fmt(b.t)+'. ':'')+'Prototipo no oficial, sin vínculo con las marcas ni con el circuito'}
+// ---- Escena de humor: al terminar con Santiago, lo para la policía (siempre en caricatura) ----
+const SANTI=2;
+const COP=[ // [quién habla, texto, botón, carnet que muestra]
+  ['Policía','Buenas. Licencia de conducir, por favor.','Buscar en la guantera'],
+  ['Santi','Sí, sí, acá está.','Seguir buscando',['Barbería','9 afeitadas','La 10 va gratis']],
+  ['Policía','Esto es de la barbería. La licencia, por favor.','Buscar mejor'],
+  ['Santi','¡Ah, ya sé! Es esta.','Seguir buscando',['Club de tenis','Socio invitado','Cancha 4']],
+  ['Policía','Muy linda. Pero no se maneja con raqueta.','Vaciar la guantera'],
+  ['Santi','Bueno... la verdad es que no tengo licencia.','Poner cara de bueno'],
+  ['Policía',()=>'¿No tiene licencia y acaba de correr un Gran Premio?','Contestar'],
+  ['Santi',()=>{const p=place();return p==1?'Sí. Y lo gané.':'Sí. Y salí P'+p+', eh.'},'Esperar el veredicto'],
+  ['Policía','Felicitaciones. Queda multado, y vuelve en el asiento del acompañante.','Ver resultados',['MULTA','Afeitar la pista','sin licencia']]];
+let copN=0;
+function openCop(){copN=0;$('cop').hidden=false;paintCop();for(let i=0;i<6;i++)setTimeout(()=>{if(!$('cop').hidden)beep(i%2?620:880,.24,'triangle',.07)},i*260);$('copGo').focus()}
+function closeCop(){$('cop').hidden=true;if(mode=='end')$('again').focus()}
+function paintCop(){
+  const [who,t,b,d]=COP[copN],e=document.createElement('b');e.textContent=who;$('line').replaceChildren(e,typeof t=='function'?t():t);$('copGo').textContent=b;
+  const C=st.car.c,fine=copN==COP.length-1,worry=copN>=5;
+  if(!copN)$('copArt').innerHTML=`<path d="M0 0h400v170H0z" fill="#27306b"/><path d="M0 120h400v60H0z" fill="#4b4a8c"/><circle cx="330" cy="38" r="17" fill="#ffe9b8"/><path d="M0 142l50-34 44 26 60-46 66 48 52-30 60 36 68-28v66H0z" fill="#39396f"/><path d="M0 172h400v78H0z" fill="#474b56"/><path d="M0 172h400v7H0z" fill="#fff"/><path d="M10 236h44M94 236h44M178 236h44M262 236h44M346 236h44" stroke="#e8ebf2" stroke-width="5"/>
+  <g transform="translate(-62 8)"><path d="M0 212h150" stroke="#0000004d" stroke-width="12" stroke-linecap="round"/><path d="M-10 170h40l24-32h52l26 32h22q10 2 10 16v18H-10z" fill="#f4f6fb"/><path d="M-10 182h174v14H-10z" fill="#1d55d6"/><path d="M60 146h22v24H42zM90 146h12l18 24H90z" fill="#16203c"/><path id="sirA" d="M70 126h14v12H70z" fill="#ff2a3c"/><path id="sirB" d="M86 126h14v12H86z" fill="#36a0ff"/><circle cx="124" cy="206" r="17" fill="#14161d"/><circle cx="124" cy="206" r="8" fill="#aab2c4"/></g>
+  <g id="pull"><path d="M112 222h176" stroke="#0000004d" stroke-width="12" stroke-linecap="round"/><path d="M108 188q2-22 34-26l22-2 6 14h42l18-20 10 18q44 4 52 24l2 18H108z" fill="${C}"/><path d="M108 202h186l-1 12H108z" fill="#00000038"/><path d="M230 154l12 20" stroke="#d6e2f7" stroke-width="5" stroke-linecap="round"/><path d="M278 184l14 6-2 7-14-3z" fill="#fff"/><path d="M106 184h9v9h-9z" fill="#ff2a20"/>
+    <path d="M294 200h13v16h-13z" fill="#1d55d6"/><path d="M294 200h13v4h-13z" fill="#ff6a13"/><g id="mug"></g><path d="M160 174h70l4 14h-78z" fill="${C}"/><circle cx="142" cy="212" r="18" fill="#14161d"/><circle cx="142" cy="212" r="9" fill="#c9d4ea"/><circle cx="258" cy="212" r="18" fill="#14161d"/><circle cx="258" cy="212" r="9" fill="#c9d4ea"/></g>
+  <g transform="translate(346 0)"><ellipse cx="0" cy="234" rx="36" ry="6" fill="#0000004d"/><path d="M-17 170h34l3 60H4l-4-40-4 40h-16z" fill="#16203c"/><path d="M-22 230h20v7h-24zM2 230h20l4 7H2z" fill="#0c0f18"/><path d="M-26 122q2-16 26-16t26 16l2 54h-56z" fill="#3465c0"/><path d="M4 106q20 2 22 16l2 54H8z" fill="#2850a0"/><path d="M-27 166h54v9h-54z" fill="#10131c"/><path d="M8 128l6 3 6-3v9l-6 5-6-5z" fill="#ffd23d"/><path d="M-22 126l-22 26 14 10" fill="none" stroke="#3465c0" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M-46 146h20v28h-20z" fill="#fff"/><path d="M-42 153h12M-42 159h12M-42 165h8" stroke="#8d97ad" stroke-width="2"/>
+    <circle cx="0" cy="84" r="25" fill="#d9a07a"/><path d="M4 59q21 3 21 25T4 109q12-22 0-50z" fill="#c48a63"/><path d="M-27 72q2-26 27-28 27 2 28 28z" fill="#16203c"/><path d="M-34 74q14-8 38-4 16 0 24 4-30 6-62 0z" fill="#0c0f18"/><circle cx="0" cy="58" r="5" fill="#ffd23d"/><path d="M-19 82h15v8h-15zM0 82h15v8H0zM-4 84h4" fill="#10131c" stroke="#10131c"/><path d="M-12 98q10-7 20 0" fill="none" stroke="#3b2a22" stroke-width="6" stroke-linecap="round"/></g><g id="paper"></g>`;
+  $('mug').innerHTML=`<svg x="146" y="88" width="100" height="95" viewBox="0 0 210 200">${face(DRIVERS[SANTI],1-st.cut/st.total,0)}${worry?'<path d="M82 136h48v20H82z" fill="#eebf9d"/><path d="M88 152q17-14 36 0" fill="none" stroke="#8c3f32" stroke-width="5" stroke-linecap="round"/><path d="M160 58q12 18 0 24-12-6 0-24z" fill="#8fdcff"/>':''}</svg>`;
+  $('paper').innerHTML=d?`<g id="doc"><g transform="rotate(${fine?-6:4} 100 70)"><rect x="25" y="21" width="162" height="92" rx="9" fill="#0000004d"/><rect x="20" y="15" width="162" height="92" rx="9" fill="${fine?'#fff3c4':'#fff'}"/><path d="M20 24q0-9 9-9h144q9 0 9 9v17H20z" fill="${fine?'#d3151d':copN==1?'#1d55d6':'#2f8f5b'}"/><g font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="600" text-anchor="middle"><text x="101" y="35" font-size="19" fill="#fff">${d[0]}</text><text x="101" y="66" font-size="19" fill="#071536">${d[1]}</text><text x="101" y="90" font-size="17" fill="#3c4766">${d[2]}</text></g></g></g>`:'';
+  $('skip').hidden=fine;
+}
 const head=i=>real?`<img class="shot" src="${PHOTOS[i]}" alt="">`:`<svg viewBox="0 0 210 200" aria-hidden="true">${face(DRIVERS[i])}</svg>`;
 const MINI=[[],[]]; // caritas para los carteles de la pista
 DRIVERS.forEach((p,i)=>{const a=new Image,b=new Image;a.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="20 12 170 170">${face(p)}</svg>`);MINI[0].push(a);MINI[1].push(b)});
@@ -550,7 +585,7 @@ function board(){
   $('board').replaceChildren(...ranking().map((q,i)=>{const li=document.createElement('li');if(q.who==me)li.className='yo';
     for(const t of [i+1+'.',DRIVERS[q.who].n+(q.pid?' (amigo)':''),q.fin?fmt(q.fin):'en pista']){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}));
 }
-function toMenu(){mode='menu';for(const i of ['end','pit','paused','hud','lights'])$(i).hidden=true;$('menu').hidden=false;reset();st.D=700;A=null;drag=null;paintRoom()}
+function toMenu(){mode='menu';$('cop').hidden=true;for(const i of ['end','pit','paused','hud','lights'])$(i).hidden=true;$('menu').hidden=false;reset();st.D=700;A=null;drag=null;paintRoom()}
 
 // ---- Dibujo ----
 const rr=(x,y,w,h,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
@@ -887,6 +922,7 @@ function picks(){
   wire('drivers',i=>me=i);wire('cars',i=>ride=i);
   paintLook();$('looks').onclick=e=>{const b=e.target.closest('button');if(!b)return;real=b.dataset.v=='1';try{localStorage.setItem('gp-look',+real)}catch(_){}paintLook()};
   $('helpBtn').onclick=()=>openHelp(null);$('helpOk').onclick=closeHelp;
+  $('copGo').onclick=()=>{if(++copN>=COP.length)closeCop();else{beep(520,.08,'triangle',.07);paintCop()}};$('skip').onclick=closeCop;
   $('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;friends=b.dataset.v=='1';if(!friends){exitRoom();note('')}paintRoom()};
   $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;level=+b.dataset.v;try{localStorage.setItem('gp-level',level)}catch(_){}if(net?.ok&&isHost()){room.lv=level;roster()}paintRoom()};
   $('fill').onclick=e=>{const b=e.target.closest('button');if(!b||!net?.ok||!isHost())return;room.bots=b.dataset.v=='1';roster()};
